@@ -78,6 +78,9 @@ disableKinds = ['taxonomy', 'term', 'rss', 'sitemap', '404']
   name = "Tables and front matter"
   what = "`tabularray` `tblr`, `longtblr` and `talltblr` are set, with the `rowhead` rows repeated and a \"Continued on next page\" foot on every page of a split table; `titlesec`'s `explicit` option passes the title as `#1`; `elsarticle` `5p` is two columns under a spanning title block. Over 140 corpus papers, Σ|page deviation| went from 245 to 239 (engine v0.301.0 to v0.303.0)."
 [[params.families]]
+  name = "Command coverage"
+  what = "Weighted by how many corpus papers call them, 93.5% of the `latex.ltx` kernel's command use is accepted by the engine (engine v0.305.0); [how it is counted, and what it does not claim](https://go-tex.github.io/docs/main/coverage/)."
+[[params.families]]
   name = "Math and fonts"
   what = "Math via go-tex/math (vector output); OpenType fonts with a built-in default font, kerning and ligatures — runs with no assets, and a full family (roman, bold, italic, slanted, typewriter, sans) when one is given. The size ladder is the class's own table to the point, not a whole-point approximation of it: all ten of `\\tiny`…`\\Huge` match tectonic, including the three that are not whole numbers (`\\Large` 14.4, `\\LARGE` 17.28, `\\huge` 20.74), and an `[11pt]` class sets its body at the 10.95 its `\\@xipt` states. Kerning comes from every GPOS lookup rather than the first that covers a pair: `\\hbox{AV}` in Libertinus at 10pt is 12.35pt, XeTeX's own figure, where stopping at the first lookup gave 13.47."
 [[params.families]]
