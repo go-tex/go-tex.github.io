@@ -106,7 +106,7 @@ jobs:
           go-version: "1.27.3"
       - name: Install bricolint
         # Pinned to a version tag; bump when go-widgets/bricolint releases.
-        run: go install github.com/go-widgets/bricolint/cmd/bricolint@v0.1.0
+        run: go -C "${{ github.workspace }}/tools/bricolint" install github.com/go-widgets/bricolint/cmd/bricolint
       - name: Guard against hand-drawn UI
         run: go vet -vettool="$(go env GOPATH)/bin/bricolint" ./...
       - name: Negative control (the guard must bite)
