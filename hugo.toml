@@ -35,6 +35,11 @@ disableKinds = ['taxonomy', 'term', 'rss', 'sitemap', '404']
   href  = "https://github.com/go-tex/math"
   blurb = "Pure-Go TeX math-mode typesetter to self-contained SVG, through the OpenType MATH table: fractions, radicals, matrices, big operators with limits, stretchy delimiters, scripts. Ships STIX Two Math; wasm-ready."
 [[params.repos]]
+  name  = "tfm"
+  kind  = "library"
+  href  = "https://github.com/go-tex/tfm"
+  blurb = "Pure-Go TeX font metric (.tfm) reader. Scaled dimensions and \\fontdimen parameters are bit-identical to TeX: 7816 values checked against tectonic 0.17.0, to the scaled point."
+[[params.repos]]
   name  = "pdfrender"
   kind  = "library"
   href  = "https://github.com/go-tex/pdfrender"
