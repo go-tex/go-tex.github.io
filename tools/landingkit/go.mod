@@ -4,4 +4,4 @@ go 1.27.4
 
 tool github.com/go-fleettools/landingkit/cmd/landingkit
 
-require github.com/go-fleettools/landingkit v0.24.2 // indirect
+require github.com/go-fleettools/landingkit v0.38.0 // indirect
