@@ -60,6 +60,20 @@
             go.importObject,
           );
           go.run(result.instance);
+          // The SAME fetch the Hugo page (layouts/_default/playground.html) makes
+          // once the engine is ready. The URL is the one the test READS out of that
+          // layout, so a renamed or mistyped path there fails the proof.
+          const t = setInterval(() => {
+            if (!globalThis.gotexPlaygroundReady) return;
+            clearInterval(t);
+            fetch("__ANNOUNCEMENTS_URL__")
+              .then((r) => (r.ok ? r.text() : ""))
+              .then((txt) => {
+                const why = txt ? gotexSetAnnouncements(txt) : "fetch failed";
+                if (why) console.log("announcements refused: " + why);
+              })
+              .catch((e) => console.log("announcements fetch error: " + e));
+          }, 50);
         } catch (err) {
           console.log("DONE page failed to run the wasm: " + err);
           globalThis.__bootError = String(err);

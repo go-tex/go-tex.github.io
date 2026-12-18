@@ -149,3 +149,35 @@ func TestBootNoticeCoexistsWithAnnouncement(t *testing.T) {
 		t.Fatalf("body Y %d overlaps band bottom %d", body.Y, band[1]+band[3])
 	}
 }
+
+// Five 700-character notices on a phone-width surface must not squeeze the
+// editor out: the band keeps to a third of the surface, and the editor keeps a
+// usable height. Dismissing the first notice shows the next one.
+func TestAnnouncementBandIsCappedOnANarrowSurface(t *testing.T) {
+	s := newTestState(t, false)
+	s.Resize(390, 700)
+	var items []string
+	for _, id := range []string{"a1", "a2", "a3", "a4", "a5"} {
+		items = append(items, `{"id":"`+id+`","text":"`+strings.Repeat("word ", 140)+`"}`)
+	}
+	if err := s.SetAnnouncementsJSON([]byte(wrapAnn(strings.Join(items, ",")))); err != nil {
+		t.Fatal(err)
+	}
+	band, dm := s.AnnouncementRects()
+	if band[3] > 700/3 {
+		t.Fatalf("band is %d px high, over a third of 700", band[3])
+	}
+	if len(dm) < 1 || len(dm) >= 5 {
+		t.Fatalf("%d notices laid out, want at least one and not all five", len(dm))
+	}
+	if edH := s.paned.Bounds().H; edH < 200 {
+		t.Fatalf("editor body is %d px high, the band squeezed it", edH)
+	}
+	if got := s.announce.rows[0].lines; !strings.HasSuffix(got[len(got)-1], "…") {
+		t.Fatalf("a cut notice must end in an ellipsis, last line %q", got[len(got)-1])
+	}
+	s.DismissAnnouncement("a1")
+	if s.announce.rows[0].id != "a2" {
+		t.Fatalf("after dismissing a1 the first row is %q", s.announce.rows[0].id)
+	}
+}

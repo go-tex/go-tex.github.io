@@ -207,6 +207,18 @@ func (b *announcementBand) measure(w int) int {
 		maxW = 1
 	}
 	spaceW := toolkit.TextWidth(" ")
+	// The band never takes more than a third of the surface, so the editor keeps
+	// its room whatever the file holds: a notice that does not fit is cut to the
+	// lines that do (ending in an ellipsis) and the ones after it wait until a
+	// dismissal frees the space. One row is always shown.
+	capH := b.s.h / 3
+	if minRow := btnH + 2*padY; capH < minRow {
+		capH = minRow
+	}
+	maxLines := (capH - 2*padY) / lineH
+	if maxLines < 1 {
+		maxLines = 1
+	}
 	y := 0
 	for _, a := range vis {
 		var lines []string
@@ -217,9 +229,16 @@ func (b *announcementBand) measure(w int) int {
 			}
 			lines = append(lines, strings.Join(parts, " "))
 		}
+		if len(lines) > maxLines {
+			lines = lines[:maxLines]
+			lines[maxLines-1] += " …"
+		}
 		h := len(lines)*lineH + 2*padY
 		if h < btnH+2*padY {
 			h = btnH + 2*padY
+		}
+		if y > 0 && y+h > capH {
+			break
 		}
 		b.rows = append(b.rows, annRow{
 			id:        a.ID,

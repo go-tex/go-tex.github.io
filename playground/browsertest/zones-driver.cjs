@@ -140,8 +140,41 @@ const puppeteer = require("puppeteer-core");
     }
     check(sawDot, "topZone ready dot painted (green " + dr + "," + dg + "," + db + " found in the band)");
 
+    // 5a. The REAL fetch: the harness page fetched the shipped announcements file
+    // from the path read out of the Hugo layout; nothing called the hook by hand.
+    const shipped = JSON.parse(require("fs").readFileSync(process.env.ANNOUNCE_FILE, "utf8")).announcements;
+    await page
+      .waitForFunction((n) => globalThis.gotexAnnouncements().visible.length >= n, { timeout: 15000, polling: 100 }, 1)
+      .catch(() => {});
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const fetched = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(
+      fetched.visible.length >= 1 && fetched.visible[0] === shipped[0].id,
+      "the announcements file the page fetched is shown (" + JSON.stringify(fetched.visible) + " vs " + shipped[0].id + ")",
+    );
+    // Pixel proof: the band's accent stripe, its ground and the text/button ink
+    // are really painted (dropping the band's draw call leaves one flat colour).
+    {
+      const [bx, by, bw, bh] = fetched.band;
+      const px = await readImage([bx, by, bw, bh]);
+      const at = (x, y) => {
+        const i = (y * bw + x) * 4;
+        return [px[i], px[i + 1], px[i + 2]].join(",");
+      };
+      const stripe = at(2, Math.floor(bh / 2));
+      const ground = at(Math.floor(bw / 2), 1);
+      let ink = 0;
+      for (let i = 0; i + 3 < px.length; i += 4) if ([px[i], px[i + 1], px[i + 2]].join(",") !== ground) ink++;
+      check(
+        bh > 0 && stripe !== ground && ink > 400,
+        "announcement band is painted (stripe " + stripe + " vs ground " + ground + ", " + ink + " other pixels)",
+      );
+    }
+
     // 5. Announcements: injected from a data file (here via the same hook the
     // Hugo page calls after fetching announcements.json), never hardcoded.
+    // Start the hook-driven cases from an empty list.
+    await page.evaluate(() => globalThis.gotexSetAnnouncements('{"announcements":[]}'));
     const refusal = await page.evaluate(() => globalThis.gotexSetAnnouncements("{broken"));
     check(typeof refusal === "string" && refusal.length > 0, "a malformed announcements file is refused (" + refusal + ")");
     const afterBad = await page.evaluate(() => globalThis.gotexAnnouncements());
