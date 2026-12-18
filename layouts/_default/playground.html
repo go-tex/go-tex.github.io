@@ -13,7 +13,9 @@
    fills 100vw x 100vh. The only HTML chrome is the load-failure banner painted
    OVER the canvas. Everything else — the status line, the theme toggle, the
    description and the footer that used to be HTML — now lives INSIDE the wasm
-   (its toolbar / topZone), painted by the toolkit; see playground/zones.go. */
+   (its toolbar / topZone), painted by the toolkit; see playground/zones.go.
+   The announcements under the brand line are injected from
+   static/playground/announcements.json (see playground/announcements.go). */
 html,body{height:100%;margin:0}
 body{overflow:hidden;background:var(--bg)}
 /* The stage IS the window; the canvas fills it edge to edge. */
@@ -159,6 +161,20 @@ body{overflow:hidden;background:var(--bg)}
           // The "engine ready" status line now lives inside the wasm (its topZone),
           // so there is no HTML status/dot/version to update here anymore.
           syncTheme();
+          // Announcements zone: the notices are DATA served with the site
+          // (static/playground/announcements.json), never written in Go. The wasm
+          // bounds-checks the text (size, count, lengths) and refuses a bad file
+          // whole; a missing, oversized or malformed file just means no notices.
+          if(globalThis.gotexSetAnnouncements){
+            fetch({{ "playground/announcements.json" | absURL }}).then(function(r){
+              var n=parseInt(r.headers.get("Content-Length")||"0",10)||0;
+              if(!r.ok||n>65536) return "";
+              return r.text();
+            }).then(function(t){
+              var why=t?gotexSetAnnouncements(t):"";
+              if(why) console.warn("announcements refused: "+why);
+            }).catch(function(){});
+          }
           // Seed the in-app theme button with the mode restored from localStorage.
           if(globalThis.gotexSetThemeMode && globalThis.gotexThemeMode) gotexSetThemeMode(gotexThemeMode());
           // Blink the editor caret so it is easy to spot: toggle it on a timer, and

@@ -91,6 +91,12 @@ func TestZonesFullHeightBrowser(t *testing.T) {
 		"bottomZone is empty",
 		"bottomZone collapsed to zero height",
 		"topZone ready dot painted",
+		"a malformed announcements file is refused",
+		"announcement is visible",
+		"boot notice still reported with an announcement shown",
+		"clicking Dismiss hides the announcement",
+		"dismissal persisted in localStorage",
+		"a dismissed announcement stays hidden",
 		"RESULT ",
 		`"ok":true`,
 	} {

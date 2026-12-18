@@ -1,0 +1,8 @@
+{
+  "announcements": [
+    {
+      "id": "local-no-server",
+      "text": "This playground runs entirely in your browser (WebAssembly): there is no go-tex server. The only network uses are GitHub Pages, which serves this page and its code; the git sample repository (go-tex/examples, hosted on sources.mesocentre.plateau-de-saclay.net), fetched when the workspace opens, plus any git remote you choose to add; and, for collaboration only, STUN/TURN servers (Google's public STUN by default) that let two browsers behind NAT find each other."
+    }
+  ]
+}

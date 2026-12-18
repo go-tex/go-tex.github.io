@@ -615,6 +615,69 @@ func main() {
 		}
 	}))
 
+	// Announcements: the page fetches the data file served with the site
+	// (announcements.json) and hands its text to gotexSetAnnouncements, which returns
+	// "" on success or the reason the bounds refused it (the boot is unaffected). A
+	// dismissal is remembered by id in localStorage under dismissedKey (comma-separated;
+	// ids are [A-Za-z0-9._-] only), restored here before the list arrives.
+	const dismissedKey = "gotex-pg-dismissed-announcements"
+	if ls := js.Global().Get("localStorage"); ls.Truthy() {
+		if v := ls.Call("getItem", dismissedKey); v.Type() == js.TypeString && v.String() != "" {
+			state.SetDismissedAnnouncements(strings.Split(v.String(), ","))
+		}
+		state.OnAnnouncementDismissed = func(id string) {
+			cur := ""
+			if v := ls.Call("getItem", dismissedKey); v.Type() == js.TypeString {
+				cur = v.String()
+			}
+			if cur != "" {
+				cur += ","
+			}
+			ls.Call("setItem", dismissedKey, cur+id)
+			render()
+		}
+	}
+	js.Global().Set("gotexSetAnnouncements", js.FuncOf(func(_ js.Value, a []js.Value) any {
+		if len(a) == 0 || a[0].Type() != js.TypeString {
+			return "announcements: expected the file text"
+		}
+		if err := state.SetAnnouncementsJSON([]byte(a[0].String())); err != nil {
+			return err.Error()
+		}
+		render()
+		return ""
+	}))
+	// gotexAnnouncements reports the visible notices and the band/Dismiss rects for
+	// the render proof; gotexSetBootNotice lets the proof raise a boot notice to
+	// check it is not hidden by an announcement.
+	js.Global().Set("gotexAnnouncements", js.FuncOf(func(js.Value, []js.Value) any {
+		ids := state.VisibleAnnouncements()
+		band, dismiss := state.AnnouncementRects()
+		vis := make([]any, len(ids))
+		for i, id := range ids {
+			vis[i] = id
+		}
+		btns := make([]any, len(dismiss))
+		for i, r := range dismiss {
+			btns[i] = []any{r[0], r[1], r[2], r[3]}
+		}
+		sb := state.SidebarRect()
+		return map[string]any{
+			"visible":     vis,
+			"band":        []any{band[0], band[1], band[2], band[3]},
+			"dismiss":     btns,
+			"bootNotice":  state.BootNotice(),
+			"sidebarRect": []any{sb[0], sb[1], sb[2], sb[3]},
+		}
+	}))
+	js.Global().Set("gotexSetBootNotice", js.FuncOf(func(_ js.Value, a []js.Value) any {
+		if len(a) > 0 && a[0].Type() == js.TypeString {
+			state.SetBootNotice(a[0].String())
+			render()
+		}
+		return nil
+	}))
+
 	// gotexSidebar toggles + reports the Git workspace sidebar for the layout
 	// proof: called with a boolean it opens/closes the column and repaints; it
 	// returns the column's device rect + width, the editor pane's device width and
