@@ -31,7 +31,10 @@ func TestShippedAnnouncementsParse(t *testing.T) {
 }
 
 func TestParseAnnouncementsRefusals(t *testing.T) {
-	many := wrapAnn(strings.Repeat(`{"id":"a","text":"x"},`, 5) + `{"id":"z","text":"x"}`)
+	many := wrapAnn(`{"id":"a","text":"x"},{"id":"b","text":"x"},{"id":"c","text":"x"},{"id":"d","text":"x"},{"id":"e","text":"x"},{"id":"f","text":"x"}`)
+	if _, err := ParseAnnouncements([]byte(wrapAnn(`{"id":"a","text":"x"},{"id":"b","text":"x"},{"id":"c","text":"x"},{"id":"d","text":"x"},{"id":"e","text":"x"}`))); err != nil {
+		t.Fatalf("exactly the cap must be accepted: %v", err)
+	}
 	cases := map[string]string{
 		"malformed":   `{"announcements":[{"id":`,
 		"empty text":  wrapAnn(`{"id":"a","text":""}`),
@@ -82,6 +85,23 @@ func TestAnnouncementShowsShiftsAndDismisses(t *testing.T) {
 	}
 	if s.topZoneH != base || s.bodyTop() != bodyY {
 		t.Fatalf("layout not restored: %d/%d want %d/%d", s.topZoneH, s.bodyTop(), base, bodyY)
+	}
+}
+
+func TestDismissIsIdempotentAndButtonIsReused(t *testing.T) {
+	s := newTestState(t, false)
+	n := 0
+	s.OnAnnouncementDismissed = func(string) { n++ }
+	if err := s.SetAnnouncementsJSON([]byte(wrapAnn(`{"id":"n1","text":"a"}`))); err != nil {
+		t.Fatal(err)
+	}
+	if s.announce.button("n1") != s.announce.button("n1") {
+		t.Fatal("the Dismiss button is rebuilt on every call (hover/press state lost)")
+	}
+	s.DismissAnnouncement("n1")
+	s.DismissAnnouncement("n1")
+	if n != 1 {
+		t.Fatalf("dismiss hook fired %d times, want 1", n)
 	}
 }
 
