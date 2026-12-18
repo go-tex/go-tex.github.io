@@ -197,11 +197,7 @@ func (b *announcementBand) button(id string) *toolkit.Button {
 // (0 when nothing is visible, so the band costs no space).
 func (b *announcementBand) measure(w int) int {
 	b.rows = b.rows[:0]
-	vis := b.visible()
-	if len(vis) == 0 {
-		b.height = 0
-		return 0
-	}
+	vis := b.visible() // none visible: no rows, height 0, the band costs no space
 	padX, padY := toolkit.Scaled(12), toolkit.Scaled(8)
 	lineH := toolkit.Scaled(baseFontPx + 4)
 	btnW := toolkit.TextWidth("Dismiss") + 2*toolkit.Scaled(10)
@@ -251,9 +247,6 @@ func (b *announcementBand) place(r toolkit.Rect) {
 // draw paints each notice: a ground, an accent stripe, the wrapped Labels and the
 // Dismiss button — toolkit widgets only.
 func (b *announcementBand) draw(p painter.Painter, theme *toolkit.Theme) {
-	if len(b.rows) == 0 {
-		return
-	}
 	padX := toolkit.Scaled(12)
 	lineH := toolkit.Scaled(baseFontPx + 4)
 	n := 0
