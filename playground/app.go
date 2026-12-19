@@ -240,8 +240,12 @@ type State struct {
 	// of the toolkit scene so the app fills the whole viewport below the host page's
 	// blue header. See zones.go. layout() reserves their heights, shrinking the
 	// editor+render body between them.
-	topZone    *topZone
-	bottomZone *bottomZone
+	topZone *topZone
+	// announce is the announcements band stacked under the topZone's brand line
+	// (announcements.go); OnAnnouncementDismissed lets the host persist a dismissal.
+	announce                *announcementBand
+	OnAnnouncementDismissed func(id string)
+	bottomZone              *bottomZone
 
 	// navigate is the host hook a bottomZone link click drives (the wasm driver
 	// wires it to window.location.href = url); nil on a native build, so a link
@@ -481,6 +485,7 @@ func NewState(w, h int, dark bool) *State {
 	// seeded to the canonical default before the first layout (bottomZone.measure
 	// reads it); the js layer overrides it with the live origin at startup.
 	s.siteRoot = defaultSiteRoot
+	s.announce = newAnnouncementBand(s)
 	s.topZone = newTopZone(s)
 	s.bottomZone = newBottomZone(s)
 
@@ -1390,6 +1395,12 @@ func (s *State) HandleClick(x, y int) bool {
 		return true
 	}
 	s.pressKind = pressNone
+
+	// A Dismiss button in the announcements band (top, above the toolbar).
+	if s.announce.handleClick(x, y) {
+		s.dirty = true
+		return true
+	}
 
 	// A click on a bottomZone link navigates (the footer band is below the status
 	// bar, disjoint from every body widget, so this is checked up front).

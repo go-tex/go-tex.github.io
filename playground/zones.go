@@ -105,10 +105,19 @@ const logoTilePx = 36
 
 // height is the band's fixed device height (one text line plus padding), scaled
 // to the active HiDPI metric scale.
-func (z *topZone) height() int { return toolkit.Scaled(48) }
+func (z *topZone) height() int { return z.lineH() + z.s.announce.measure(z.s.w) }
 
-// setBounds records the band's placement (computed by State.layout).
-func (z *topZone) setBounds(r toolkit.Rect) { z.bounds = r }
+// lineH is the brand/status line's fixed height; the announcements band (see
+// announcements.go) stacks under it and is included in height().
+func (z *topZone) lineH() int { return toolkit.Scaled(48) }
+
+// setBounds records the band's placement (computed by State.layout) and seats the
+// announcements band under the brand line.
+func (z *topZone) setBounds(r toolkit.Rect) {
+	z.bounds = r
+	lh := z.lineH()
+	z.s.announce.place(toolkit.Rect{X: r.X, Y: r.Y + lh, W: r.W, H: r.H - lh})
+}
 
 // draw paints the ground, the bottom hairline, the ready dot and the status
 // label, all as toolkit widgets.
@@ -117,6 +126,8 @@ func (z *topZone) draw(p painter.Painter, theme *toolkit.Theme) {
 	if r.W <= 0 || r.H <= 0 {
 		return
 	}
+	z.s.announce.draw(p, theme)
+	r.H = z.lineH() // the brand line; announcements are drawn under it
 	z.bg.Fill = theme.Surface
 	z.bg.SetBounds(r)
 	z.bg.Draw(p, theme)

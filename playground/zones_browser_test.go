@@ -6,11 +6,13 @@
 package playground_test
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -57,7 +59,31 @@ func TestZonesFullHeightBrowser(t *testing.T) {
 	// REAL playground app built from ./cmd/playground-wasm.
 	root := t.TempDir()
 	copyFile(t, wasmExec, filepath.Join(root, "wasm_exec.js"))
-	copyFile(t, "browsertest/zones-index.html", filepath.Join(root, "index.html"))
+	// The announcements file is fetched from the path the REAL page uses: read it
+	// out of the Hugo layout, serve the shipped static file at that path.
+	layout, err := os.ReadFile("../layouts/_default/playground.html")
+	if err != nil {
+		t.Fatalf("reading the playground layout: %v", err)
+	}
+	m := regexp.MustCompile(`fetch\([^\n]*?"([^"]+\.json)"`).FindSubmatch(layout)
+	if m == nil {
+		t.Fatalf("the playground layout has no fetch of an announcements .json file")
+	}
+	annPath := string(m[1])
+	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(annPath)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// ../static/<annPath> must exist: a renamed or mistyped path fails here.
+	annSrc := filepath.Join("..", "static", annPath)
+	copyFile(t, annSrc, filepath.Join(root, annPath))
+	page, err := os.ReadFile("browsertest/zones-index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = bytes.ReplaceAll(page, []byte("__ANNOUNCEMENTS_URL__"), []byte(annPath))
+	if err := os.WriteFile(filepath.Join(root, "index.html"), page, 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	build := exec.Command("go", "build", "-o", filepath.Join(root, "client.wasm"), "./cmd/playground-wasm")
 	build.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm", "GOWORK=off")
@@ -76,6 +102,7 @@ func TestZonesFullHeightBrowser(t *testing.T) {
 		"CHROME="+chrome,
 		"NODE_PATH="+nodePath,
 		"SCREENSHOT="+shot,
+		"ANNOUNCE_FILE="+annSrc,
 	)
 	out, err := cmd.CombinedOutput()
 	t.Logf("zones driver output:\n%s", out)
@@ -91,6 +118,14 @@ func TestZonesFullHeightBrowser(t *testing.T) {
 		"bottomZone is empty",
 		"bottomZone collapsed to zero height",
 		"topZone ready dot painted",
+		"the announcements file the page fetched is shown",
+		"announcement band is painted",
+		"a malformed announcements file is refused",
+		"announcement is visible",
+		"boot notice still reported with an announcement shown",
+		"clicking Dismiss hides the announcement",
+		"dismissal persisted in localStorage",
+		"a dismissed announcement stays hidden",
 		"RESULT ",
 		`"ok":true`,
 	} {

@@ -140,6 +140,79 @@ const puppeteer = require("puppeteer-core");
     }
     check(sawDot, "topZone ready dot painted (green " + dr + "," + dg + "," + db + " found in the band)");
 
+    // 5a. The REAL fetch: the harness page fetched the shipped announcements file
+    // from the path read out of the Hugo layout; nothing called the hook by hand.
+    const shipped = JSON.parse(require("fs").readFileSync(process.env.ANNOUNCE_FILE, "utf8")).announcements;
+    await page
+      .waitForFunction((n) => globalThis.gotexAnnouncements().visible.length >= n, { timeout: 15000, polling: 100 }, 1)
+      .catch(() => {});
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const fetched = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(
+      fetched.visible.length >= 1 && fetched.visible[0] === shipped[0].id,
+      "the announcements file the page fetched is shown (" + JSON.stringify(fetched.visible) + " vs " + shipped[0].id + ")",
+    );
+    // Pixel proof: the band's accent stripe, its ground and the text/button ink
+    // are really painted (dropping the band's draw call leaves one flat colour).
+    {
+      const [bx, by, bw, bh] = fetched.band;
+      const px = await readImage([bx, by, bw, bh]);
+      const at = (x, y) => {
+        const i = (y * bw + x) * 4;
+        return [px[i], px[i + 1], px[i + 2]].join(",");
+      };
+      const stripe = at(2, Math.floor(bh / 2));
+      const ground = at(Math.floor(bw / 2), 1);
+      let ink = 0;
+      for (let i = 0; i + 3 < px.length; i += 4) if ([px[i], px[i + 1], px[i + 2]].join(",") !== ground) ink++;
+      check(
+        bh > 0 && stripe !== ground && ink > 400,
+        "announcement band is painted (stripe " + stripe + " vs ground " + ground + ", " + ink + " other pixels)",
+      );
+    }
+
+    // 5. Announcements: injected from a data file (here via the same hook the
+    // Hugo page calls after fetching announcements.json), never hardcoded.
+    // Start the hook-driven cases from an empty list.
+    await page.evaluate(() => globalThis.gotexSetAnnouncements('{"announcements":[]}'));
+    const refusal = await page.evaluate(() => globalThis.gotexSetAnnouncements("{broken"));
+    check(typeof refusal === "string" && refusal.length > 0, "a malformed announcements file is refused (" + refusal + ")");
+    const afterBad = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(afterBad.visible.length === 0, "a refused file leaves no announcement and the app still runs");
+
+    const okJSON = JSON.stringify({ announcements: [{ id: "proof-1", text: "Proof announcement: this playground runs locally." }] });
+    const accepted = await page.evaluate((j) => globalThis.gotexSetAnnouncements(j), okJSON);
+    check(accepted === "", "a well-formed announcements file is accepted (" + accepted + ")");
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const a1 = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(a1.visible.length === 1 && a1.visible[0] === "proof-1", "announcement is visible (" + JSON.stringify(a1.visible) + ")");
+    check(a1.band[3] > 0 && a1.dismiss.length === 1, "announcement band has height " + a1.band[3] + " and a Dismiss button");
+
+    // Boot notice keeps priority: it is still reported, and the sidebar that
+    // carries it sits at or below the announcement band.
+    await page.evaluate(() => globalThis.gotexSetBootNotice("proof boot notice"));
+    const a2 = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(a2.bootNotice === "proof boot notice", "boot notice still reported with an announcement shown");
+    check(a2.visible.length === 1, "announcement did not displace the boot notice (both live)");
+
+    // Click Dismiss through a real pointer event at the button centre.
+    const pt = await page.evaluate((d) => {
+      const c = document.getElementById("gotex-canvas");
+      const cb = c.getBoundingClientRect();
+      const k = c.width / cb.width;
+      return { x: cb.left + (d[0] + d[2] / 2) / k, y: cb.top + (d[1] + d[3] / 2) / k };
+    }, a1.dismiss[0]);
+    await page.mouse.click(pt.x, pt.y);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const a3 = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(a3.visible.length === 0, "clicking Dismiss hides the announcement");
+    check(a3.bootNotice === "proof boot notice", "boot notice survives the dismissal");
+    const stored = await page.evaluate(() => localStorage.getItem("gotex-pg-dismissed-announcements"));
+    check(typeof stored === "string" && stored.split(",").includes("proof-1"), "dismissal persisted in localStorage (" + stored + ")");
+    await page.evaluate((j) => globalThis.gotexSetAnnouncements(j), okJSON);
+    const a4 = await page.evaluate(() => globalThis.gotexAnnouncements());
+    check(a4.visible.length === 0, "a dismissed announcement stays hidden when the file is re-injected");
+
     if (screenshot) {
       try {
         await page.screenshot({ path: screenshot });
