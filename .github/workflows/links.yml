@@ -35,10 +35,12 @@ jobs:
         with:
           submodules: recursive
       # Hugo resolves the landingkit module (hugo.toml [module]) with the go
-      # command, at the version go.mod pins.
+      # command, at the version go.mod pins. The links checker is built from
+      # tools/landingkit, whose pin (landingkit v0.39.0) needs go 1.27.5, so its
+      # go.mod names the toolchain (GOTOOLCHAIN=local never downloads one).
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: tools/landingkit/go.mod
           cache: false
       - uses: peaceiris/actions-hugo@v3
         with:
