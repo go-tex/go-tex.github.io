@@ -166,10 +166,9 @@ body{overflow:hidden;background:var(--bg)}
           // bounds-checks the text (size, count, lengths) and refuses a bad file
           // whole; a missing, oversized or malformed file just means no notices.
           if(globalThis.gotexSetAnnouncements){
-            // The URL is joined at run time, not emitted as a literal link: the
-            // link checker resolves every literal URL against the LIVE site, where
-            // a file added by this very change does not exist until it deploys.
-            fetch(new URL("playground/announcements.json",{{ "/" | absURL }})).then(function(r){
+            // A literal absolute URL: the link checker (links.yml, -site) looks it
+            // up in the BUILT site, so a renamed or mistyped path fails the check.
+            fetch({{ "playground/announcements.json" | absURL }}).then(function(r){
               var n=parseInt(r.headers.get("Content-Length")||"0",10)||0;
               if(!r.ok||n>65536) return "";
               return r.text();

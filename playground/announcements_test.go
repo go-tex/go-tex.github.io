@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/go-widgets/toolkit"
 )
 
 func wrapAnn(items string) string { return `{"announcements":[` + items + `]}` }
@@ -176,8 +178,91 @@ func TestAnnouncementBandIsCappedOnANarrowSurface(t *testing.T) {
 	if got := s.announce.rows[0].lines; !strings.HasSuffix(got[len(got)-1], "…") {
 		t.Fatalf("a cut notice must end in an ellipsis, last line %q", got[len(got)-1])
 	}
+	for _, ln := range s.announce.rows[0].lines {
+		if w := toolkit.TextWidth(ln); w > annTextWidth(390) {
+			t.Fatalf("line %q is %d px wide, over the text column of %d (the ellipsis overflowed)", ln, w, annTextWidth(390))
+		}
+	}
 	s.DismissAnnouncement("a1")
 	if s.announce.rows[0].id != "a2" {
 		t.Fatalf("after dismissing a1 the first row is %q", s.announce.rows[0].id)
+	}
+}
+
+// devicePixelRatio reaches SetMetricScale unclamped, and below about 0.025 a
+// line height rounds to 0: measure divided by it, with or without a visible
+// notice, so a Resize panicked. Both cases must lay out without panicking.
+func TestAnnouncementBandSurvivesATinyMetricScale(t *testing.T) {
+	for _, withNotice := range []bool{false, true} {
+		s := newTestState(t, false)
+		if withNotice {
+			if err := s.SetAnnouncementsJSON([]byte(wrapAnn(`{"id":"a1","text":"hello there"}`))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		toolkit.SetMetricScale(0.02)
+		t.Cleanup(func() { toolkit.SetMetricScale(1) })
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("Resize panicked at scale 0.02 (notice visible: %v): %v", withNotice, r)
+				}
+			}()
+			s.Resize(390, 700)
+		}()
+		toolkit.SetMetricScale(1)
+	}
+}
+
+// annTextWidth is the width the band gives a notice's text at surface width w
+// (the same arithmetic as announcementBand.measure).
+func annTextWidth(w int) int {
+	btnW := toolkit.TextWidth("Dismiss") + 2*toolkit.Scaled(10)
+	return w - 2*toolkit.Scaled(12) - btnW - toolkit.Scaled(10)
+}
+
+// The ellipsis is appended to an already wrapped line: it must still fit, for a
+// line of words and for one word wider than the column.
+func TestEllipsizeKeepsTheLineInsideTheColumn(t *testing.T) {
+	for _, line := range []string{strings.Repeat("word ", 40), strings.Repeat("x", 200), "", "short"} {
+		for _, maxW := range []int{60, 150, 290} {
+			got := ellipsize(line, maxW)
+			if !strings.HasSuffix(got, "…") {
+				t.Errorf("%q lacks the ellipsis", got)
+			}
+			if w := toolkit.TextWidth(got); w > maxW && len(got) > len(" …") {
+				t.Errorf("ellipsize(%.12q…, %d) is %d px wide", line, maxW, w)
+			}
+		}
+	}
+}
+
+// The notice that ships must be shown WHOLE on a phone (390x700, measured: 10
+// lines, 216 of the 233 px the cap allows) and on a desktop: laid out by the
+// real band, not truncated, within a third of the surface. (A 320x568 phone is
+// cut by the cap, which TestAnnouncementBandIsCappedOnANarrowSurface covers.)
+func TestShippedAnnouncementFitsAPhoneUncut(t *testing.T) {
+	data, err := os.ReadFile("../static/playground/announcements.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sz := range [][2]int{{390, 700}, {1280, 800}} {
+		s := newTestState(t, false)
+		s.Resize(sz[0], sz[1])
+		if err := s.SetAnnouncementsJSON(data); err != nil {
+			t.Fatal(err)
+		}
+		band, dm := s.AnnouncementRects()
+		if len(dm) != 1 || len(s.announce.rows) != 1 {
+			t.Fatalf("%dx%d: %d notices laid out", sz[0], sz[1], len(s.announce.rows))
+		}
+		lines := s.announce.rows[0].lines
+		if strings.HasSuffix(lines[len(lines)-1], "…") {
+			t.Errorf("%dx%d: the shipped notice is cut: %q", sz[0], sz[1], lines)
+		}
+		if band[3] > sz[1]/3 {
+			t.Errorf("%dx%d: band %d px, over a third", sz[0], sz[1], band[3])
+		}
+		t.Logf("%dx%d: %d lines, band %d px", sz[0], sz[1], len(lines), band[3])
 	}
 }
