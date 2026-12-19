@@ -193,6 +193,23 @@ func (b *announcementBand) button(id string) *toolkit.Button {
 	return bt
 }
 
+// ellipsize ends a cut line with " …" and keeps it within maxW: the line was
+// already wrapped to maxW, so appending the mark alone could overflow it. Words
+// are dropped from the end until it fits; a single word wider than maxW loses
+// runes instead.
+func ellipsize(line string, maxW int) string {
+	const mark = " …"
+	for toolkit.TextWidth(line+mark) > maxW && line != "" {
+		if i := strings.LastIndexByte(line, ' '); i >= 0 {
+			line = line[:i]
+			continue
+		}
+		r := []rune(line)
+		line = string(r[:len(r)-1])
+	}
+	return line + mark
+}
+
 // measure wraps every visible notice to width w and returns the band's height
 // (0 when nothing is visible, so the band costs no space).
 func (b *announcementBand) measure(w int) int {
@@ -231,7 +248,7 @@ func (b *announcementBand) measure(w int) int {
 		}
 		if len(lines) > maxLines {
 			lines = lines[:maxLines]
-			lines[maxLines-1] += " …"
+			lines[maxLines-1] = ellipsize(lines[maxLines-1], maxW)
 		}
 		h := len(lines)*lineH + 2*padY
 		if h < btnH+2*padY {
