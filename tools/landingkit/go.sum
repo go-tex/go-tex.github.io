@@ -2,3 +2,5 @@ github.com/go-fleettools/landingkit v0.24.2 h1:wtqOW0UL/VdZF/vclcJ8hMUX3MvD3YLgw
 github.com/go-fleettools/landingkit v0.24.2/go.mod h1:jSXTO7FVKNXCK1aJjLq7H7x8d8wxDoXe3ncXWGcAKRE=
 github.com/go-fleettools/landingkit v0.39.0 h1:OxeWaFqWHYj2oEHv9TcoYNxaPWBCVmLRxAir9uh7Gw8=
 github.com/go-fleettools/landingkit v0.39.0/go.mod h1:mqjk2XFWfdBoAS0OCtqtNNiQyunGL65+fIKg9d4Kzxs=
+github.com/go-fleettools/landingkit v0.39.1 h1:tjGSymYNywd1ZNk60yQU/QrfR0TI6a1/gPcipu/QYP8=
+github.com/go-fleettools/landingkit v0.39.1/go.mod h1:mqjk2XFWfdBoAS0OCtqtNNiQyunGL65+fIKg9d4Kzxs=

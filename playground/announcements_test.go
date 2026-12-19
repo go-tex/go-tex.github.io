@@ -189,6 +189,31 @@ func TestAnnouncementBandIsCappedOnANarrowSurface(t *testing.T) {
 	}
 }
 
+// devicePixelRatio reaches SetMetricScale unclamped, and below about 0.025 a
+// line height rounds to 0: measure divided by it, with or without a visible
+// notice, so a Resize panicked. Both cases must lay out without panicking.
+func TestAnnouncementBandSurvivesATinyMetricScale(t *testing.T) {
+	for _, withNotice := range []bool{false, true} {
+		s := newTestState(t, false)
+		if withNotice {
+			if err := s.SetAnnouncementsJSON([]byte(wrapAnn(`{"id":"a1","text":"hello there"}`))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		toolkit.SetMetricScale(0.02)
+		t.Cleanup(func() { toolkit.SetMetricScale(1) })
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("Resize panicked at scale 0.02 (notice visible: %v): %v", withNotice, r)
+				}
+			}()
+			s.Resize(390, 700)
+		}()
+		toolkit.SetMetricScale(1)
+	}
+}
+
 // annTextWidth is the width the band gives a notice's text at surface width w
 // (the same arithmetic as announcementBand.measure).
 func annTextWidth(w int) int {
