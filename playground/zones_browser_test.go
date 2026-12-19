@@ -65,7 +65,7 @@ func TestZonesFullHeightBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the playground layout: %v", err)
 	}
-	m := regexp.MustCompile(`fetch\([^\n]*?"([^"]+\.json)"`).FindSubmatch(layout)
+	m := regexp.MustCompile(`fetch\([^\n]*?"([^"]*announcements\.json)"`).FindSubmatch(layout)
 	if m == nil {
 		t.Fatalf("the playground layout has no fetch of an announcements .json file")
 	}

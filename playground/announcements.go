@@ -193,13 +193,37 @@ func (b *announcementBand) button(id string) *toolkit.Button {
 	return bt
 }
 
+// ellipsize ends a cut line with " …" and keeps it within maxW: the line was
+// already wrapped to maxW, so appending the mark alone could overflow it. Words
+// are dropped from the end until it fits; a single word wider than maxW loses
+// runes instead.
+func ellipsize(line string, maxW int) string {
+	const mark = " …"
+	for toolkit.TextWidth(line+mark) > maxW && line != "" {
+		if i := strings.LastIndexByte(line, ' '); i >= 0 {
+			line = line[:i]
+			continue
+		}
+		r := []rune(line)
+		line = string(r[:len(r)-1])
+	}
+	return line + mark
+}
+
+// announcementLineH is the height of one text line, never below one pixel: the
+// metric scale follows devicePixelRatio, and below about 0.025 Scaled rounds the
+// line to 0, which measure divides by.
+func announcementLineH() int {
+	return max(1, toolkit.Scaled(baseFontPx+4))
+}
+
 // measure wraps every visible notice to width w and returns the band's height
 // (0 when nothing is visible, so the band costs no space).
 func (b *announcementBand) measure(w int) int {
 	b.rows = b.rows[:0]
 	vis := b.visible() // none visible: no rows, height 0, the band costs no space
 	padX, padY := toolkit.Scaled(12), toolkit.Scaled(8)
-	lineH := toolkit.Scaled(baseFontPx + 4)
+	lineH := announcementLineH()
 	btnW := toolkit.TextWidth("Dismiss") + 2*toolkit.Scaled(10)
 	btnH := toolkit.Scaled(24)
 	maxW := w - 2*padX - btnW - toolkit.Scaled(10)
@@ -231,7 +255,7 @@ func (b *announcementBand) measure(w int) int {
 		}
 		if len(lines) > maxLines {
 			lines = lines[:maxLines]
-			lines[maxLines-1] += " …"
+			lines[maxLines-1] = ellipsize(lines[maxLines-1], maxW)
 		}
 		h := len(lines)*lineH + 2*padY
 		if h < btnH+2*padY {
@@ -267,7 +291,7 @@ func (b *announcementBand) place(r toolkit.Rect) {
 // Dismiss button — toolkit widgets only.
 func (b *announcementBand) draw(p painter.Painter, theme *toolkit.Theme) {
 	padX := toolkit.Scaled(12)
-	lineH := toolkit.Scaled(baseFontPx + 4)
+	lineH := announcementLineH()
 	n := 0
 	for _, row := range b.rows {
 		b.bg.Fill = theme.Background
