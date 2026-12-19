@@ -48,7 +48,7 @@ jobs:
       - name: Check
         env:
           GOWORK: "off"
-        run: env "$(go -C "${{ github.workspace }}/tools/landingkit" tool -n github.com/go-fleettools/landingkit/cmd/landingkit)" links public
+        run: env "$(go -C "${{ github.workspace }}/tools/landingkit" tool -n github.com/go-fleettools/landingkit/cmd/landingkit)" links -site https://go-tex.github.io/ -deployed-only docs/ -deployed-only playground.wasm public
       - name: Say the mantra once, and the row from the kit
         env:
           GOWORK: "off"
