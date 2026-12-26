@@ -93,7 +93,7 @@ disableKinds = ['taxonomy', 'term', 'rss', 'sitemap', '404']
   what = "Embedded-subset-font PDF with selectable text, and self-contained SVG pages carrying a source map for click-to-line."
 [[params.families]]
   name = "Document structure"
-  what = "`Options.Structure` hands a Go program the headings, captions and citations of a document as the engine sees them after macro expansion, so a heading reached through the author's own macro is still a heading (engine v0.337.0). Citations inside maths, listings captions, paragraphs, lists and labels are not reported yet; [the events and their limits](https://go-tex.github.io/docs/main/packages/engine/#structure)."
+  what = "`Options.Structure` hands a Go program the numbered headings, captions and citations of a document as the engine sees them after macro expansion, so a numbered heading reached through the author's own macro is still reported (engine v0.337.0). Most unnumbered headings (`\\section*`), citations inside maths, listings captions, paragraphs, lists and labels are not reported yet; [the events and their limits](https://go-tex.github.io/docs/main/packages/engine/#structure)."
 [[params.families]]
   name = "In the browser"
   what = "A self-contained `js/wasm` build renders real LaTeX classes client-side — no TeXLive, no server."
