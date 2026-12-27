@@ -92,7 +92,7 @@
   <section id="eco" style="padding-top:6px"><div class="wrap">
     <div class="band">
       <h2>Real LaTeX classes, with no TeXLive and no server.</h2>
-      <p>Pure Go, <code>CGO_ENABLED=0</code>, native and in the browser. Safe on untrusted input: a compiled document cannot run a process, write a file, or read one outside the search roots.</p>
+      <p>Pure Go, <code>CGO_ENABLED=0</code>, native and in the browser. A compiled document cannot run a process or write a file. By default, <code>\input</code>, packages, classes and bibliographies are read only inside the search roots, although a symlink inside them can still lead out; images and fonts named by path are not restricted yet.</p>
       <a class="btn btn-ghost" href="https://github.com/go-tex/engine">{{ partial "icons/github.html" . }}Read the source on GitHub →</a>
     </div>
   </div></section>
