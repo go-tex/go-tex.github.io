@@ -73,7 +73,7 @@
   <section id="scope" style="padding-top:10px"><div class="wrap">
     <span class="eyebrow">Scope</span>
     <h2>Real-LaTeX fidelity, <i>not a claim of TeXLive parity</i>.</h2>
-    <p class="lead">The engine loads and runs the standard base classes — <code>article</code>, <code>report</code>, <code>book</code> and <code>amsart</code> as real embedded files — and any resolvable <code>.cls</code>/<code>.sty</code> runs as real TeX macros. Heavy drawing (<code>tikz</code>/<code>pgf</code>) is gated and still in bring-up, <code>biblatex</code> is partly supported, PDF figures need the <code>pdfrender</code> module, and floats typeset inline unless placement is enabled. Every supported feature — and every remaining gap — is listed in the <a href="{{ "capabilities/" | relURL }}">capability reference</a>.</p>
+    <p class="lead">The engine loads and runs the standard base classes — <code>article</code>, <code>report</code>, <code>book</code> and <code>amsart</code> as real embedded files — and any resolvable <code>.cls</code>/<code>.sty</code> runs as real TeX macros. Heavy drawing (<code>tikz</code>/<code>pgf</code>) is gated and still in bring-up, <code>biblatex</code> is partly supported, PDF figures appear in PDF output but need the <code>pdfrender</code> module in SVG output, and floats typeset inline unless placement is enabled. Every supported feature — and every remaining gap — is listed in the <a href="{{ "capabilities/" | relURL }}">capability reference</a>.</p>
   </div></section>
 
   <section id="repos" style="padding-top:20px"><div class="wrap">
@@ -92,7 +92,7 @@
   <section id="eco" style="padding-top:6px"><div class="wrap">
     <div class="band">
       <h2>Real LaTeX classes, with no TeXLive and no server.</h2>
-      <p>Pure Go, <code>CGO_ENABLED=0</code>, native and in the browser. A compiled document cannot run a process or write a file. By default, <code>\input</code>, packages, classes and bibliographies are read only inside the search roots, although a symlink inside them can still lead out; images and fonts named by path are not restricted yet.</p>
+      <p>Pure Go, <code>CGO_ENABLED=0</code>, native and in the browser. A compiled document cannot run a process or write a file. By default, <code>\input</code>, packages, classes and bibliographies are read only inside the search roots, although a symlink inside them can still lead out; images, PDF files and fonts named by path in <code>\includegraphics</code> or <code>\font</code> are not restricted.</p>
       <a class="btn btn-ghost" href="https://github.com/go-tex/engine">{{ partial "icons/github.html" . }}Read the source on GitHub →</a>
     </div>
   </div></section>
